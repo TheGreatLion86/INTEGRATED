@@ -43,14 +43,15 @@ main{max-width:560px;margin:auto;padding:22px 20px 130px}
 .top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:12px}
 .top h1{white-space:nowrap;font-size:min(36px,15.2vw - 21.5px)}
 .top .date{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;min-height:44px}
-/* Today stays put: the page is locked, and only a workout list too long for the screen moves */
+/* Every tab but Calendar stays put: the page is locked, and only a list too long for the screen moves */
 html.still{overflow:hidden;overscroll-behavior:none}
 .still body{position:fixed;inset:0;height:auto;display:flex;flex-direction:column;overflow:hidden}
 .still header,.still #note{width:100%;flex:none}
 .still main{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;padding-bottom:calc(77px + env(safe-area-inset-bottom,0px))}
-.still .top,.still .week{flex:none}
+.still .top,.still .week,.still .head{flex:none}.head{margin-bottom:18px;min-height:44px}
+.list .month:first-child{margin-top:4px}
 .list{padding-bottom:16px}
-.still .list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:none}
+.still .list{margin-inline:-4px;padding-inline:4px;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:none}
 .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0 20px}
 .week button{border-radius:12px;padding:8px 0 10px;display:grid;justify-items:center;gap:2px;font-size:13px;color:var(--soft)}
 .week b{font-size:18px;color:#fff;font-weight:600}
@@ -302,7 +303,7 @@ const views={
     return`<div class="top"><h1>${day===t?'Today':fmt(day,{weekday:'long'})}</h1>
     <div class="nav"><button data-a="day" data-v="${plus(day,-7)}" aria-label="Previous week">${icon('M15 5l-7 7 7 7')}</button><button data-a="day" data-v="${plus(day,7)}" aria-label="Next week">${icon('M9 5l7 7-7 7')}</button></div>
     <div class="date"><p class="soft">${fmt(day,{weekday:day===t?'long':undefined,month:'long',day:'numeric'})}</p>${day!==t?`<button class="text" data-a="day" data-v="${t}">Back to today</button>`:''}</div></div>
-    <div class="week">${strip}</div><div class="list" data-day="${day}">${body}${remind()}</div>`;
+    <div class="week">${strip}</div><div class="list" data-key="${day}">${body}${remind()}</div>`;
   },
   calendar(){
     const t=today(),firsts=[plus(t,-60),...list(logs).map(l=>l.date),...list(workouts).map(w=>w.start)].filter(Boolean).sort()[0];
@@ -324,25 +325,25 @@ const views={
   },
   workouts(){
     const ws=list(workouts).sort((a,b)=>a.name.localeCompare(b.name));
-    return'<div class="row" style="margin-bottom:22px"><h1>Workouts</h1><button class="text" data-a="backup">Backup</button></div>'+(ws.length?ws.map(w=>{const t=today(),r=logs[t+'_'+w.id]?.status,n=nextOn(w,r==='done'||r==='skipped'?plus(t,1):t),c=w.items.filter(i=>i.kind==='main').length;
+    return'<div class="row head"><h1>Workouts</h1><button class="text" data-a="backup">Backup</button></div><div class="list" data-key="workouts">'+(ws.length?ws.map(w=>{const t=today(),r=logs[t+'_'+w.id]?.status,n=nextOn(w,r==='done'||r==='skipped'?plus(t,1):t),c=w.items.filter(i=>i.kind==='main').length;
       return`<button class="card item" data-a="edit" data-id="${esc(w.id)}"><h2>${esc(w.name)}</h2><p style="margin-top:6px">${esc(repeats(w))}</p><p class="soft">${w.mode==='timer'?'Interactive, '+esc(length(w).toLowerCase()):c+' exercise'+(c===1?'':'s')}${n&&w.freq!=='once'?', next on '+short(n):''}</p></button>`}).join('')
-      :`<div class="empty">${mark}<h2>No workouts yet</h2><p>The ones you build are kept here so you can edit them.</p><button class="main" data-a="new">Add a workout</button></div>`);
+      :`<div class="empty">${mark}<h2>No workouts yet</h2><p>The ones you build are kept here so you can edit them.</p><button class="main" data-a="new">Add a workout</button></div>`)+'</div>';
   },
   history(){
     const ls=list(logs).filter(l=>l.status==='done').sort((a,b)=>a.date<b.date?1:-1);let m='';
-    return'<h1>History</h1>'+(ls.length?ls.map(l=>{const k=fmt(l.date,{month:'long',year:'numeric'}),h=k!==m?`<h3 class="month soft">${k}</h3>`:'';m=k;
+    return'<div class="row head"><h1>History</h1></div><div class="list" data-key="history">'+(ls.length?ls.map(l=>{const k=fmt(l.date,{month:'long',year:'numeric'}),h=k!==m?`<h3 class="month soft">${k}</h3>`:'';m=k;
       return h+(`<article class="card"><div class="row"><div><h2>${esc(l.name)}</h2><p class="soft">${short(l.date)}</p></div><button class="text" data-a="log" data-id="${esc(l.id)}">Edit</button></div>${l.plain?'<p class="soft">Finished, no details added</p>':lines(l.items,result)}${l.notes?`<p class="soft" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(l.notes)}</p>`:''}</article>`)}).join('')
-      :`<div class="empty">${mark}<h2>No history yet</h2><p>Every workout you log is saved here with its sets, reps and weight.</p></div>`);
+      :`<div class="empty">${mark}<h2>No history yet</h2><p>Every workout you log is saved here with its sets, reps and weight.</p></div>`)+'</div>';
   }
 };
 function render(){
   document.querySelectorAll('footer [data-v]').forEach(b=>b.dataset.v===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
   if(!loaded)return;
   const f=document.activeElement,k=view.contains(f)&&f.dataset.a?[f.dataset.a,f.dataset.v||f.dataset.id||'']:0;
-  document.documentElement.classList.toggle('still',tab==='today');
-  const was=view.querySelector('.list'),y=was?.scrollTop,d=was?.dataset.day;
+  document.documentElement.classList.toggle('still',tab!=='calendar');
+  const was=view.querySelector('.list'),y=was?.scrollTop,d=was?.dataset.key;
   byDate=null;view.innerHTML=views[tab]();
-  if(y&&tab==='today'&&d===day)view.querySelector('.list').scrollTop=y;
+  const now=view.querySelector('.list');if(y&&now?.dataset.key===d)now.scrollTop=y;
   if(k)[...view.querySelectorAll(`[data-a="${k[0]}"]`)].find(b=>(b.dataset.v||b.dataset.id||'')===k[1])?.focus({preventScroll:true});
 }
 
@@ -672,7 +673,7 @@ render();if(sheet)draw();
 }
 // iPhones bounce even a locked page, so hold it still unless a long list is being moved
 document.addEventListener('touchmove',e=>{
-  if(tab!=='today'||dlg.open||play.open)return;
+  if(tab==='calendar'||dlg.open||play.open)return;
   const l=e.target.closest?.('.list');if(!l||l.scrollHeight<=l.clientHeight)e.preventDefault();
 },{passive:false});
 dlg.addEventListener('change',async e=>{if(e.target.id==='b-file'&&e.target.files[0])restore(await e.target.files[0].text())});
