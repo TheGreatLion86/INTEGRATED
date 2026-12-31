@@ -659,9 +659,9 @@ function connect(){
   loaded=fresh=true;navigator.storage?.persist?.().catch(()=>{});
   if(!matchMedia('(display-mode: standalone)').matches&&!navigator.standalone)note('Add this to your home screen before you add workouts: tap Share, then Add to Home Screen. The home screen app keeps its own data, separate from Safari.');
 }
-function remind(){ // after 2 weeks without a backup
+function remind(){ // after 30 days without a backup
   const done=list(logs).filter(l=>l.status==='done').map(l=>l.date).sort(),from=ls.get('backedUp','')||done[0];
-  return done.length>2&&from<=plus(today(),-14)?'<article class="card row"><div><h3>Time for a backup</h3><p class="soft">Your workouts are only on this phone.</p></div><button class="text" data-a="backup">Backup</button></article>':'';
+  return done.length>2&&from<=plus(today(),-30)?'<article class="card row"><div><h3>Time for a backup</h3><p class="soft">Your workouts are only on this phone.</p></div><button class="text" data-a="backup">Backup</button></article>':'';
 }
 function start(d){
   if(d?.tab){tab=d.tab;day=d.day;calSel=d.calSel||calSel}
